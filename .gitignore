@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+myenv/
+venv/
+.env
+
+# Generated security data
+*.json
+
+# Temporary files
+*.tmp
+
+# Editor files
+.vscode/
+.idea/
