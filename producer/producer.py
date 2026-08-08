@@ -118,6 +118,7 @@ devices = [
     "DEV-003",
     "DEV-004",
     "DEV-005"
+    
 ]
 
 
@@ -170,9 +171,17 @@ while True:
 
     destination_ip = f"10.0.0.{random.randint(1, 255)}"
 
-    # Select the device that generated the event.
+    # --------------------------------------------------------
+    # DETERMINE DEVICE ID
+    # --------------------------------------------------------
 
-    device_id = random.choice(devices)
+    # Simulate whether the event came from a company-managed
+    # device or an external/unknown device.
+
+    if random.choice([True, False]):
+        device_id = random.choice(devices)
+    else:
+        device_id = None
 
     # Select the system that generated the event.
 
