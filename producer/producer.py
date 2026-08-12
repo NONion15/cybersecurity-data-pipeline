@@ -1,323 +1,264 @@
+"""
+Cybersecurity Event Producer — sends synthetic security events to Kafka.
+
+Usage:
+    python -m producer.producer --mode normal --rate 2
+    python -m producer.producer --mode brute-force
+    python -m producer.producer --mode server-errors
+
+The producer reads configuration from environment variables (see .env.example)
+and command-line arguments.  CLI arguments override environment defaults.
+
+Original producer logic by rcodes-ix (commits f766e64 .. 2a94f75).
+Refactored for modularity, configurability, and error handling.
+"""
+
 # ============================================================
 # IMPORTS
 # ============================================================
 
-# KafkaProducer allows Python to send messages to Kafka.
-# json converts Python dictionaries into JSON.
-# random generates simulated security events.
-# time allows us to wait between events.
-# datetime gives each event a UTC timestamp.
+import os
+import sys
+import json
+import time
+import signal
+import logging
+import argparse
+from typing import Optional
 
 from kafka import KafkaProducer
-import json
-import random
-import time
-from datetime import datetime, timezone
 
-
-# ============================================================
-# KAFKA PRODUCER CONFIGURATION
-# ============================================================
-
-# Connect our Python program to the Kafka broker.
-#
-# localhost:9092 means Kafka is running on this computer
-# on port 9092.
-
-producer = KafkaProducer(
-    bootstrap_servers="localhost:9092",
-
-    # Kafka messages need to be converted into bytes.
-    # First convert the dictionary to JSON,
-    # then encode it into UTF-8 bytes.
-    value_serializer=lambda data: json.dumps(data).encode("utf-8")
+from producer.schema import generate_synthetic_ip
+from producer.event_generator import (
+    generate_normal_event,
+    generate_brute_force_event,
+    generate_server_error_event,
 )
 
 
 # ============================================================
-# KAFKA TOPIC
+# LOGGING SETUP
 # ============================================================
 
-# All cybersecurity events will be sent
-# to this Kafka topic.
-
-topic = "security-events"
-
-
-# ============================================================
-# FAKE USERS
-# ============================================================
-
-# These simulate users inside an organization.
-#
-# They are synthetic users, not real personal data.
-
-users = [
-    "user_001",
-    "user_002",
-    "user_003",
-    "user_004"
-]
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    datefmt="%Y-%m-%dT%H:%M:%SZ",
+)
+logger = logging.getLogger("producer")
 
 
 # ============================================================
-# SECURITY EVENT TYPES
+# GRACEFUL SHUTDOWN
 # ============================================================
 
-# These are the EXACT event_type values
-# defined in the project schema.
-
-event_types = [
-    "login_success",
-    "login_failure",
-    "network_activity",
-    "server_error",
-    "suspicious_behavior"
-]
+_shutdown_requested = False
 
 
-# ============================================================
-# SOURCE SYSTEMS
-# ============================================================
+def _handle_shutdown(signum, frame):
+    """Handle SIGINT/SIGTERM for a clean exit."""
+    global _shutdown_requested
+    _shutdown_requested = True
+    logger.info("Shutdown signal received — finishing current cycle …")
 
-# These simulate systems that can generate
-# cybersecurity events.
 
-sources = [
-    "web_server",
-    "database_server",
-    "firewall",
-    "authentication_server",
-    "application_server"
-]
+signal.signal(signal.SIGINT, _handle_shutdown)
+signal.signal(signal.SIGTERM, _handle_shutdown)
 
 
 # ============================================================
-# DEVICE IDS
+# CONFIGURATION
 # ============================================================
 
-# These simulate identifiers assigned to devices.
+def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments with sensible defaults from env vars."""
 
-devices = [
-    "DEV-001",
-    "DEV-002",
-    "DEV-003",
-    "DEV-004",
-    "DEV-005"
-]
-
-
-# ============================================================
-# EVENT ID COUNTER
-# ============================================================
-
-# This counter gives every event a unique ordered ID.
-
-#
-# EVT-000001
-# EVT-000002
-# EVT-000003
-# ...
-
-event_counter = 1
-
-
-# ============================================================
-# CONTINUOUS EVENT GENERATION
-# ============================================================
-
-# The while loop continuously creates security events.
-#
-# This simulates systems continuously producing
-# security events.
-
-while True:
-
-    # --------------------------------------------------------
-    # GENERATE BASIC EVENT INFORMATION
-    # --------------------------------------------------------
-
-    # Select the type of security event.
-
-    event_type = random.choice(event_types)
-
-
-    # Select the synthetic user associated with the event.
-
-    user_id = random.choice(users)
-
-
-    # Generate a SYNTHETIC IP address.
-
-    ip_address = f"192.168.1.{random.randint(1, 255)}"
-
-
-    # Select the device associated with the event.
-
-    device_id = random.choice(devices)
-
-
-    # Select the system that generated the event.
-
-    source = random.choice(sources)
-
-
-    # --------------------------------------------------------
-    # DETERMINE EVENT SEVERITY
-    # --------------------------------------------------------
-
-    # The PDF allows only:
-    #
-    # info
-    # warning
-    # high
-    # critical
-    #
-    # These are the only severity values
-    # the producer will generate.
-
-    if event_type == "login_failure":
-
-        severity = random.choice([
-            "warning",
-            "high"
-        ])
-
-    elif event_type == "server_error":
-
-        severity = random.choice([
-            "warning",
-            "high"
-        ])
-
-    elif event_type == "suspicious_behavior":
-
-        severity = random.choice([
-            "high",
-            "critical"
-        ])
-
-    elif event_type == "network_activity":
-
-        severity = random.choice([
-            "info",
-            "warning"
-        ])
-
-    else:
-        # login_success
-
-        severity = "info"
-
-
-    # --------------------------------------------------------
-    # CREATE EVENT MESSAGE
-    # --------------------------------------------------------
-
-    # The message is a human-readable description
-    # of what happened.
-
-    if event_type == "login_success":
-
-        message = "Successful user login"
-
-    elif event_type == "login_failure":
-
-        message = "Failed user login attempt"
-
-    elif event_type == "network_activity":
-
-        message = "Network activity detected"
-
-    elif event_type == "server_error":
-
-        message = "Server error detected"
-
-    else:
-        # suspicious_behavior
-
-        message = "Suspicious behavior detected"
-
-
-    # --------------------------------------------------------
-    # GENERATE UTC TIMESTAMP
-    # --------------------------------------------------------
-
-    # The PDF requires timestamps to use
-    # ISO-8601 UTC format.
-    #
-    # Example:
-    # 2026-08-10T18:00:00Z
-
-    timestamp = (
-        datetime.now(timezone.utc)
-        .isoformat(timespec="seconds")
-        .replace("+00:00", "Z")
+    parser = argparse.ArgumentParser(
+        description="Cybersecurity Event Producer — sends synthetic events to Kafka",
     )
 
+    parser.add_argument(
+        "--mode",
+        choices=["normal", "brute-force", "server-errors"],
+        default=os.getenv("PRODUCER_MODE", "normal"),
+        help="Simulation mode (default: normal)",
+    )
 
-    # --------------------------------------------------------
-    # CREATE THE SECURITY EVENT
-    # --------------------------------------------------------
+    parser.add_argument(
+        "--rate",
+        type=float,
+        default=float(os.getenv("PRODUCER_RATE", "2")),
+        help="Events per second (default: 2)",
+    )
 
-    # IMPORTANT:
-    #
-    # These are the EXACT 9 required event properties
-    # defined in the project PDF.
-    #
-    # No username
-    # No source_ip
-    # No destination_ip
-    # No protocol
-    # No action
-    # No status
-    #
-    # Those properties were removed because they are
-    # not part of the defined event schema.
+    parser.add_argument(
+        "--broker",
+        default=os.getenv("KAFKA_BROKER", "localhost:9092"),
+        help="Kafka bootstrap server (default: localhost:9092)",
+    )
 
-    event = {
-        "event_id": f"EVT-{event_counter:06d}",
-        "timestamp": timestamp,
-        "event_type": event_type,
-        "severity": severity,
-        "source": source,
-        "user_id": user_id,
-        "ip_address": ip_address,
-        "device_id": device_id,
-        "message": message
-    }
+    parser.add_argument(
+        "--topic",
+        default=os.getenv("KAFKA_TOPIC", "security-events"),
+        help="Kafka topic name (default: security-events)",
+    )
 
+    parser.add_argument(
+        "--count",
+        type=int,
+        default=None,
+        help="Stop after N events (default: unlimited)",
+    )
 
-    # --------------------------------------------------------
-    # SEND EVENT TO KAFKA
-    # --------------------------------------------------------
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        default=False,
+        help="Print events to console instead of sending to Kafka",
+    )
 
-    # Send the complete security event to the
-    # security-events Kafka topic.
-
-    producer.send(topic, event)
-
-
-    # Display the generated event.
-
-    print("Sent:", event)
+    return parser.parse_args()
 
 
-    # --------------------------------------------------------
-    # INCREASE EVENT ID
-    # --------------------------------------------------------
+# ============================================================
+# KAFKA PRODUCER FACTORY
+# ============================================================
 
-    # Move to the next ID for the next security event.
+def create_kafka_producer(broker: str) -> Optional[KafkaProducer]:
+    """Create and return a KafkaProducer, or None on failure.
 
-    event_counter += 1
+    Args:
+        broker: Kafka bootstrap server address (e.g. 'localhost:9092').
+    """
+    try:
+        producer = KafkaProducer(
+            bootstrap_servers=broker,
+            value_serializer=lambda data: json.dumps(data).encode("utf-8"),
+            key_serializer=lambda key: key.encode("utf-8") if key else None,
+        )
+        logger.info("Connected to Kafka broker at %s", broker)
+        return producer
+
+    except Exception as exc:
+        logger.error("Failed to connect to Kafka at %s: %s", broker, exc)
+        return None
 
 
-    # --------------------------------------------------------
-    # WAIT BEFORE CREATING THE NEXT EVENT
-    # --------------------------------------------------------
+# ============================================================
+# EVENT DISPATCH
+# ============================================================
 
-    # Wait one second before generating another event.
-    #
-    # This simulates events arriving continuously.
+def produce_event(mode: str, brute_force_ip: str) -> tuple[dict, Optional[str]]:
+    """Generate one event based on the current mode.
 
-    time.sleep(1)
+    Returns:
+        A tuple of (event_dict, kafka_key).
+        kafka_key is the ip_address for login events, else None.
+    """
+
+    if mode == "brute-force":
+        event = generate_brute_force_event(brute_force_ip)
+    elif mode == "server-errors":
+        event = generate_server_error_event()
+    else:
+        event = generate_normal_event()
+
+    # Use ip_address as Kafka key for login events.
+    # This keeps events from the same IP in the same partition,
+    # which is important for the brute-force detection rule.
+    kafka_key = None
+    if event["event_type"] in ("login_success", "login_failure"):
+        kafka_key = event["ip_address"]
+
+    return event, kafka_key
+
+
+# ============================================================
+# MAIN LOOP
+# ============================================================
+
+def run(args: argparse.Namespace) -> None:
+    """Main producer loop — generate and send events until shutdown."""
+
+    producer = None
+    if args.dry_run:
+        logger.info("Dry-run mode — events will be printed, not sent to Kafka.")
+    else:
+        producer = create_kafka_producer(args.broker)
+        if producer is None:
+            logger.error("Cannot start without Kafka. Exiting.")
+            sys.exit(1)
+
+    # For brute-force mode, fix one IP so the detection rule can fire.
+    brute_force_ip = generate_synthetic_ip()
+
+    delay = 1.0 / args.rate if args.rate > 0 else 1.0
+    sent_count = 0
+
+    logger.info(
+        "Starting producer — mode=%s, rate=%.1f events/sec, topic=%s",
+        args.mode, args.rate, args.topic,
+    )
+
+    if args.mode == "brute-force":
+        logger.info("Brute-force target IP: %s", brute_force_ip)
+
+    try:
+        while not _shutdown_requested:
+            # Check event limit
+            if args.count is not None and sent_count >= args.count:
+                logger.info("Reached event limit (%d). Stopping.", args.count)
+                break
+
+            event, kafka_key = produce_event(args.mode, brute_force_ip)
+
+            if args.dry_run:
+                sent_count += 1
+                print(json.dumps(event, indent=2))
+                logger.info(
+                    "Dry-run #%d [%s] %s — %s (IP: %s)",
+                    sent_count,
+                    event["severity"].upper(),
+                    event["event_type"],
+                    event["source"],
+                    event["ip_address"],
+                )
+            else:
+                try:
+                    producer.send(
+                        args.topic,
+                        key=kafka_key,
+                        value=event,
+                    )
+                    sent_count += 1
+
+                    logger.info(
+                        "Sent #%d [%s] %s — %s (IP: %s)",
+                        sent_count,
+                        event["severity"].upper(),
+                        event["event_type"],
+                        event["source"],
+                        event["ip_address"],
+                    )
+
+                except Exception as exc:
+                    logger.error("Failed to send event: %s", exc)
+
+            time.sleep(delay)
+
+    finally:
+        if producer is not None:
+            # Flush any remaining events in the Kafka internal buffer.
+            logger.info("Flushing Kafka buffer …")
+            producer.flush(timeout=5)
+            producer.close()
+        logger.info("Producer stopped. Total events sent: %d", sent_count)
+
+
+# ============================================================
+# ENTRY POINT
+# ============================================================
+
+if __name__ == "__main__":
+    args = parse_args()
+    run(args)
