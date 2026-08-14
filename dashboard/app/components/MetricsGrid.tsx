@@ -95,7 +95,7 @@ export const MetricsGrid: React.FC<MetricsGridProps> = ({ metrics }) => {
         <div className="mt-3.5 pt-3 border-t border-red-900/30 flex items-center justify-between text-xs text-red-300/80">
           <span>Rule Engine Matches</span>
           <span className="font-mono text-[11px] font-semibold text-red-400">
-            $\ge 5$ fails / 60s
+            &ge; 5 fails / 60s
           </span>
         </div>
       </div>

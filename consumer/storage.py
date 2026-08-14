@@ -93,7 +93,8 @@ class LocalStorage(StorageBackend):
             return results
             
         try:
-            for file_path in dir_path.rglob("*.jsonl"):
+            jsonl_files = sorted(list(dir_path.rglob("*.jsonl")), key=lambda p: p.stat().st_mtime, reverse=True)[:50]
+            for file_path in jsonl_files:
                 if len(results) >= limit:
                     break
                 with open(file_path, "r", encoding="utf-8") as f:

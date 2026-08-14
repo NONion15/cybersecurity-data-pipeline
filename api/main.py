@@ -20,6 +20,12 @@ Endpoints:
 """
 
 import os
+import sys
+# Ensure project root is in sys.path
+project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if project_root not in sys.path:
+    sys.path.insert(0, project_root)
+
 import logging
 from datetime import datetime, timezone
 from collections import Counter
@@ -64,26 +70,29 @@ app = FastAPI(
 )
 
 # --- CORS ---
-# Allow the Vercel-deployed dashboard and localhost dev servers.
+# Allow all origins during development / demo.
 cors_origins_str = os.getenv(
     "CORS_ORIGINS",
-    "http://localhost:3000,http://localhost:3001,http://127.0.0.1:3000"
+    "*"
 )
 cors_origins = [origin.strip() for origin in cors_origins_str.split(",") if origin.strip()]
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
-    allow_credentials=True,
+    allow_credentials=False,  # credentials=False when using wildcard origin
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["*"],
 )
 
-# --- Storage ---
-# Initialize once at startup. The storage backend reads from the same
-# data directory that the consumer writes to.
+# --- Storage & Embedded Simulation ---
+from pipeline_simulation import start_pipeline, set_mode
+os.environ.setdefault("LOCAL_DATA_PATH", os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data"))
 storage = create_storage()
 logger.info("API storage mode: %s", storage.mode_name)
+
+# Start background pipeline threads automatically when API starts
+start_pipeline()
 
 
 # ============================================================
@@ -313,55 +322,30 @@ def get_top_suspicious_ips(
 
 @app.post("/api/demo/normal-traffic", response_model=DemoControlResponse, tags=["Demo"])
 def demo_normal_traffic():
-    """Provide instructions for starting normal traffic generation.
-
-    This endpoint does NOT directly start a producer process.
-    It returns the command to run the producer from a terminal.
-    The browser never gets direct access to Kafka.
-    """
+    set_mode("normal")
     return DemoControlResponse(
         status="info",
         mode="normal",
-        message=(
-            "To start normal traffic generation, run in a terminal:\n"
-            "  python -m producer.producer --mode normal --rate 2\n\n"
-            "The producer will send synthetic events to Kafka. "
-            "The consumer will validate and store them. "
-            "Refresh the dashboard to see results."
-        ),
+        message="Switched live traffic generator to NORMAL mode (producer update).",
     )
 
-
-# ============================================================
-# POST /api/demo/brute-force
-# ============================================================
 
 @app.post("/api/demo/brute-force", response_model=DemoControlResponse, tags=["Demo"])
 def demo_brute_force():
-    """Provide instructions for starting brute-force simulation.
-
-    This endpoint does NOT directly start a producer process.
-    It returns the command to run the producer from a terminal.
-    """
+    set_mode("brute-force")
     return DemoControlResponse(
         status="info",
         mode="brute-force",
-        message=(
-            "To simulate a brute-force attack, run in a terminal:\n"
-            "  python -m producer.producer --mode brute-force --rate 5\n\n"
-            "This will generate rapid login_failure events from a single IP. "
-            "The detection engine will trigger a brute_force alert after "
-            "5 failures within 60 seconds. Watch the alerts panel on the dashboard."
-        ),
+        message="Switched live traffic generator to BRUTE-FORCE attack simulation! Alerts will trigger shortly.",
     )
 
 
-# ============================================================
-# ENTRY POINT
-# ============================================================
-
 if __name__ == "__main__":
     import uvicorn
+
+    # Ensure working directory is the project root so ./data/ resolves correctly
+    project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    os.chdir(project_root)
 
     host = os.getenv("API_HOST", "0.0.0.0")
     port = int(os.getenv("API_PORT", "8000"))

@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Cyber Threat Intelligence Pipeline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #0a0e17;
+            --bg-card: #151b29;
+            --text-main: #e2e8f0;
+            --text-muted: #94a3b8;
+            --accent-green: #10b981;
+            --accent-blue: #3b82f6;
+            --accent-red: #ef4444;
+            --accent-yellow: #f59e0b;
+            --font-main: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            cursor: pointer;
+        }
+
+        /* Progress Bar */
+        #progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-green));
+            transition: width 0.3s ease;
+            z-index: 100;
+        }
+
+        /* Slide Counter */
+        #slide-counter {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-family: var(--font-mono);
+            z-index: 100;
+        }
+
+        /* Slides Container */
+        #slides-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            padding: 4rem 8rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, transform 0.5s ease;
+            transform: translateY(20px);
+        }
+
+        .slide.active {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .slide.prev {
+            transform: translateY(-20px);
+        }
+
+        /* Typography */
+        h1 {
+            font-size: 4rem;
+            font-weight: 800;
+            margin-bottom: 1rem;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        h2 {
+            font-size: 3rem;
+            font-weight: 600;
+            margin-bottom: 2rem;
+            color: #fff;
+            border-bottom: 2px solid var(--accent-blue);
+            padding-bottom: 1rem;
+            display: inline-block;
+        }
+
+        h3 {
+            font-size: 1.5rem;
+            font-weight: 400;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        p, li {
+            font-size: 1.5rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+        }
+
+        ul {
+            list-style-type: none;
+            margin-left: 0;
+        }
+
+        ul li {
+            position: relative;
+            padding-left: 2rem;
+        }
+
+        ul li::before {
+            content: '→';
+            position: absolute;
+            left: 0;
+            color: var(--accent-blue);
+            font-family: var(--font-mono);
+        }
+
+        ol {
+            margin-left: 2rem;
+        }
+
+        /* Grid Layouts */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4rem;
+        }
+        
+        .grid-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255,255,255,0.1);
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            transition: transform 0.3s ease, border-color 0.3s ease;
+        }
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-blue);
+        }
+        .card h4 {
+            font-size: 1.2rem;
+            margin-bottom: 0.5rem;
+            color: #fff;
+        }
+        .card p {
+            font-size: 1rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        /* Architecture Flow */
+        .flowchart {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            padding: 2rem;
+            border-radius: 12px;
+            margin: 2rem 0;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow-x: auto;
+        }
+        .flow-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            text-align: center;
+        }
+        .flow-icon {
+            font-size: 2.5rem;
+            background: rgba(255,255,255,0.05);
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        .flow-label {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+        .flow-arrow {
+            font-size: 2rem;
+            color: var(--text-muted);
+        }
+
+        /* Presenter Hint */
+        .presenter-hint {
+            position: absolute;
+            bottom: 2rem;
+            left: 8rem;
+            font-size: 1rem;
+            font-style: italic;
+            color: #64748b;
+            max-width: 60%;
+        }
+        .presenter-hint::before {
+            content: '💡 Hint: ';
+            font-weight: bold;
+        }
+
+        /* Utilities */
+        .text-green { color: var(--accent-green); }
+        .text-red { color: var(--accent-red); }
+        .text-blue { color: var(--accent-blue); }
+        .text-yellow { color: var(--accent-yellow); }
+        .text-center { text-align: center; }
+        
+        .highlight {
+            background: rgba(59, 130, 246, 0.2);
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            color: #fff;
+            border: 1px solid rgba(59, 130, 246, 0.4);
+        }
+
+        .center-content {
+            text-align: center;
+            align-items: center;
+        }
+        .center-content ul li {
+            text-align: left;
+        }
+
+        /* Demo Button */
+        .demo-btn {
+            font-size: 3rem;
+            color: var(--accent-green);
+            background: rgba(16, 185, 129, 0.1);
+            border: 2px solid var(--accent-green);
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 2rem auto;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.2);
+        }
+        .demo-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.4);
+        }
+
+        /* Rules Layout */
+        .rule-box {
+            background: var(--bg-card);
+            border-left: 4px solid #fff;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0 8px 8px 0;
+        }
+        .rule-critical { border-left-color: var(--accent-red); }
+        .rule-high { border-left-color: var(--accent-yellow); }
+        .rule-warning { border-left-color: var(--accent-blue); }
+    </style>
+</head>
+<body>
+    <div id="progress-bar"></div>
+    <div id="slide-counter">1 / 12</div>
+
+    <div id="slides-container">
+        
+        <!-- SLIDE 1 -->
+        <div class="slide center-content">
+            <div style="font-size: 6rem; margin-bottom: 1rem; color: var(--accent-blue); text-shadow: 0 0 20px var(--accent-blue);">🛡️</div>
+            <h1>Real-Time Cyber Threat Intelligence Pipeline</h1>
+            <h3>Streaming Security Event Detection & Analysis</h3>
+            <p style="color: var(--text-muted); margin-top: 2rem; font-size: 1.2rem;">Team project · August 2026</p>
+        </div>
+
+        <!-- SLIDE 2 -->
+        <div class="slide">
+            <h2>The Challenge</h2>
+            <ul>
+                <li>Every 39 seconds, a cyberattack occurs</li>
+                <li>Thousands of security events per second across networks</li>
+                <li>Manual log checking is too slow — attackers move faster</li>
+                <li><strong class="text-blue">Need:</strong> Real-time automated detection & alerting</li>
+            </ul>
+            <div class="presenter-hint">Pause here. Let the audience absorb the problem before jumping to the solution.</div>
+        </div>
+
+        <!-- SLIDE 3 -->
+        <div class="slide">
+            <h2>Our Solution</h2>
+            <p style="margin-bottom: 2rem;">A <span class="highlight">real-time streaming pipeline</span> that:</p>
+            <ul>
+                <li>Collects security events as they happen</li>
+                <li>Validates data quality automatically</li>
+                <li>Stores events in organized data lake</li>
+                <li>Detects attacks using rule-based logic</li>
+                <li>Alerts analysts via live dashboard</li>
+            </ul>
+            <div class="presenter-hint">Emphasize 'real-time' — this is what makes it exciting.</div>
+        </div>
+
+        <!-- SLIDE 4 -->
+        <div class="slide">
+            <h2>System Architecture</h2>
+            <div class="flowchart">
+                <div class="flow-node"><div class="flow-icon">💻</div><div class="flow-label">Producer</div></div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node"><div class="flow-icon">⚡</div><div class="flow-label">Kafka</div></div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node"><div class="flow-icon">⚙️</div><div class="flow-label">Consumer</div></div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node"><div class="flow-icon" style="font-size: 2rem;">🗄️+🛡️</div><div class="flow-label">HDFS + Rules</div></div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node"><div class="flow-icon">🔌</div><div class="flow-label">API</div></div>
+                <div class="flow-arrow">→</div>
+                <div class="flow-node"><div class="flow-icon">📊</div><div class="flow-label">Dashboard</div></div>
+            </div>
+            <p class="text-center" style="color: var(--text-muted); font-size: 1.2rem;">7 components working together</p>
+            <div class="presenter-hint">Point at each component as you explain it. Spend ~60 seconds here.</div>
+        </div>
+
+        <!-- SLIDE 5 -->
+        <div class="slide">
+            <h2>Tech Stack</h2>
+            <div class="grid-cards">
+                <div class="card"><h4>Python</h4><p>Backend logic</p></div>
+                <div class="card"><h4>Apache Kafka</h4><p>Message streaming</p></div>
+                <div class="card"><h4>HDFS</h4><p>Distributed storage</p></div>
+                <div class="card"><h4>Flask</h4><p>REST API</p></div>
+                <div class="card"><h4>Next.js + TS</h4><p>Dashboard</p></div>
+                <div class="card"><h4>Docker</h4><p>Containerization</p></div>
+                <div class="card"><h4>pytest</h4><p>63 automated tests</p></div>
+            </div>
+            <div class="presenter-hint">Don't explain each one in detail. Just name them and move on.</div>
+        </div>
+
+        <!-- SLIDE 6 -->
+        <div class="slide">
+            <h2>Data Quality Pipeline</h2>
+            <div class="grid-2">
+                <div>
+                    <ul>
+                        <li>Every event checked against 9 validation rules</li>
+                        <li><span class="text-green">Valid</span> → Process & Store</li>
+                        <li><span class="text-red">Invalid</span> → Quarantine (never silently dropped)</li>
+                        <li>Running counters track: received / valid / invalid</li>
+                    </ul>
+                </div>
+                <div>
+                    <div class="card" style="margin-top: 1rem; border-color: rgba(255,255,255,0.2);">
+                        <h4 style="margin-bottom: 1rem; font-size: 1.5rem;">Example Run</h4>
+                        <div style="font-family: var(--font-mono); font-size: 1.4rem; line-height: 1.8;">
+                            100 events<br>
+                            ↓<br>
+                            <span class="text-green">94 valid</span><br>
+                            <span class="text-red">6 quarantined</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <p style="margin-top: 3rem; font-weight: bold; font-size: 1.8rem;" class="text-center">Key phrase: Validate → Quarantine → Report</p>
+            <div class="presenter-hint">This shows engineering maturity. Evaluators love this.</div>
+        </div>
+
+        <!-- SLIDE 7 -->
+        <div class="slide">
+            <h2>Rule-Based Threat Detection</h2>
+            <div class="rule-box rule-critical">
+                <p style="margin-bottom: 0;">🔴 <strong>Brute-Force:</strong> 5+ failed logins from same IP in 60s → <span class="text-red">CRITICAL</span> alert</p>
+            </div>
+            <div class="rule-box rule-high">
+                <p style="margin-bottom: 0;">🟠 <strong>Server Errors:</strong> 3+ critical errors from same source in 5min → <span class="text-yellow">HIGH</span> alert</p>
+            </div>
+            <div class="rule-box rule-warning">
+                <p style="margin-bottom: 0;">🟡 <strong>Event Rate:</strong> 20+ events from same device in 30s → <span class="text-blue">WARNING</span> alert</p>
+            </div>
+            <p style="margin-top: 2rem;"><strong class="text-green">Key insight:</strong> Deterministic, explainable, testable — no black box</p>
+            <div class="presenter-hint">This is the technical heart. Explain the brute-force rule in detail, mention the others briefly.</div>
+        </div>
+
+        <!-- SLIDE 8 -->
+        <div class="slide center-content">
+            <h2>Live Demo</h2>
+            <div class="demo-btn">▶</div>
+            <div style="text-align: left; display: inline-block; margin-top: 2rem;">
+                <ol style="font-size: 1.5rem; line-height: 1.6; color: var(--text-main);">
+                    <li>Start normal traffic → events flow on dashboard</li>
+                    <li>Switch to brute-force mode</li>
+                    <li>Watch failed logins flood in</li>
+                    <li><span class="text-red font-bold">🚨 Alert fires automatically!</span></li>
+                    <li>Show alert on dashboard</li>
+                </ol>
+            </div>
+            <h1 style="margin-top: 3rem; font-size: 3rem; background: none; color: #fff; -webkit-text-fill-color: #fff;">Let's see it in action</h1>
+            <div class="presenter-hint" style="left: 0; right: 0; text-align: center; margin: 0 auto;">THIS IS THE MONEY MOMENT. Practice this 3 times before presenting. Pause after the alert fires.</div>
+        </div>
+
+        <!-- SLIDE 9 -->
+        <div class="slide">
+            <h2>Testing & Reliability</h2>
+            <p><strong>63 tests</strong> across 3 test files</p>
+            <ul>
+                <li><strong>Schema validation</strong> (22 tests)</li>
+                <li><strong>Detection rules</strong> (22 tests) — threshold boundaries, deduplication</li>
+                <li><strong>API security</strong> (19 tests) — no credential leakage</li>
+            </ul>
+            <p style="margin-top: 2rem;"><strong class="text-blue">Failure handling:</strong> Graceful disconnection, auto-reconnect</p>
+            <div class="presenter-hint">If you can run pytest live and show green, do it. It's impressive.</div>
+        </div>
+
+        <!-- SLIDE 10 -->
+        <div class="slide">
+            <h2>Limitations & Future Work</h2>
+            <div class="grid-2">
+                <div class="card" style="border-left: 4px solid var(--text-muted); text-align: left;">
+                    <h3 style="color: #fff; margin-bottom: 1rem;">Current (Limitations)</h3>
+                    <ul style="font-size: 1.2rem;">
+                        <li>No ML (rule-based foundation)</li>
+                        <li>Prototype scale</li>
+                        <li>Synthetic data only</li>
+                        <li>Single Kafka topic</li>
+                    </ul>
+                </div>
+                <div class="card" style="border-left: 4px solid var(--accent-blue); text-align: left;">
+                    <h3 style="color: #fff; margin-bottom: 1rem;">Future Work</h3>
+                    <ul style="font-size: 1.2rem;">
+                        <li>Spark analytics</li>
+                        <li>ML-based detection</li>
+                        <li>Schema registry</li>
+                        <li>Authentication</li>
+                        <li>Multi-topic</li>
+                    </ul>
+                </div>
+            </div>
+            <p style="margin-top: 3rem; text-align: center; font-size: 1.5rem;"><strong class="text-blue">Key framing:</strong> Deliberate scope decisions, not missing features</p>
+            <div class="presenter-hint">Be honest. Evaluators respect self-awareness more than overclaiming.</div>
+        </div>
+
+        <!-- SLIDE 11 -->
+        <div class="slide center-content">
+            <h2>What We Built</h2>
+            <p style="margin-bottom: 2rem;">The full data engineering lifecycle in one pipeline:</p>
+            <div class="flowchart" style="font-size: 1.4rem; padding: 1.5rem; justify-content: center; gap: 1rem; flex-wrap: wrap;">
+                Ingestion <span class="text-blue">→</span> Validation <span class="text-blue">→</span> Storage <span class="text-blue">→</span> Detection <span class="text-blue">→</span> Serving <span class="text-blue">→</span> Visualization
+            </div>
+            <p style="margin-top: 3rem; font-size: 1.8rem; font-weight: 300; max-width: 800px; line-height: 1.4; font-style: italic; color: var(--text-muted);">
+                "A functional prototype demonstrating production architecture patterns at educational scale"
+            </p>
+            <div class="presenter-hint" style="left: 0; right: 0; text-align: center; margin: 0 auto;">End strong. Say the one-liner confidently.</div>
+        </div>
+
+        <!-- SLIDE 12 -->
+        <div class="slide center-content">
+            <h1 style="font-size: 5rem;">Thank You</h1>
+            <h2 style="border: none; font-size: 3rem; color: var(--text-muted);">Questions?</h2>
+            
+            <div style="margin-top: 3rem; color: var(--text-muted);">
+                <p>Team Project (5 people)</p>
+                <p style="font-family: var(--font-mono); font-size: 1.2rem; margin-top: 1rem;">Repository: <span class="text-blue">cybersecurity-data-pipeline</span></p>
+            </div>
+        </div>
+
+    </div>
+    
+    <script>
+        const slides = document.querySelectorAll('.slide');
+        const progressBar = document.getElementById('progress-bar');
+        const slideCounter = document.getElementById('slide-counter');
+        let currentSlide = 0;
+
+        function updateSlides() {
+            slides.forEach((slide, index) => {
+                slide.classList.remove('active', 'prev');
+                if (index === currentSlide) {
+                    slide.classList.add('active');
+                } else if (index < currentSlide) {
+                    slide.classList.add('prev');
+                }
+            });
+            
+            // Update progress bar
+            const progress = ((currentSlide + 1) / slides.length) * 100;
+            progressBar.style.width = `${progress}%`;
+            
+            // Update counter
+            slideCounter.textContent = `${currentSlide + 1} / ${slides.length}`;
+        }
+
+        function nextSlide() {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                updateSlides();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlides();
+            }
+        }
+
+        // Initialize
+        updateSlides();
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === 'Space' || e.key === 'Enter') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                prevSlide();
+            }
+        });
+
+        // Click navigation
+        document.addEventListener('click', (e) => {
+            // Prevent navigating if clicking on links or other text selection potentially
+            nextSlide();
+        });
+    </script>
+</body>
+</html>

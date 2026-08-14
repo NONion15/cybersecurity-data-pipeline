@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Guide: Real-Time Cyber Threat Intelligence Pipeline</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #475569;
+            --accent: #e11d48;
+            --bg: #ffffff;
+            --text: #0f172a;
+            --border: #e2e8f0;
+            --light-bg: #f8fafc;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text);
+            background-color: var(--bg);
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+            font-size: 11pt;
+        }
+        .page {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 40px;
+            background: white;
+            box-sizing: border-box;
+        }
+        h1 { font-size: 24pt; color: var(--primary); margin-bottom: 10px; border-bottom: 2px solid var(--primary); padding-bottom: 10px; }
+        h2 { font-size: 18pt; color: var(--secondary); margin-top: 30px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 5px; }
+        h3 { font-size: 14pt; color: var(--text); margin-top: 20px; margin-bottom: 10px; }
+        p { margin-bottom: 15px; }
+        ul, ol { margin-bottom: 15px; padding-left: 20px; }
+        li { margin-bottom: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 20px; font-size: 10pt; }
+        th, td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+        th { background-color: var(--light-bg); font-weight: 600; color: var(--secondary); }
+        .highlight { font-weight: 600; color: var(--accent); }
+        .box { background-color: var(--light-bg); border-left: 4px solid var(--primary); padding: 15px; margin-bottom: 20px; }
+        
+        @media print {
+            body { background: none; }
+            .page { padding: 0; max-width: 100%; box-shadow: none; }
+            .page-break { page-break-before: always; }
+            @page { margin: 15mm; size: A4; }
+            h1 { font-size: 20pt; }
+            h2 { font-size: 16pt; }
+            h3 { font-size: 12pt; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- PAGE 1 -->
+    <div class="page">
+        <h1>Real-Time Cyber Threat Intelligence Pipeline</h1>
+        <div class="box">
+            <strong>One-liner:</strong> "A real-time data pipeline that ingests, validates, stores, and analyzes cybersecurity events, detecting attacks and displaying alerts on a live dashboard."
+        </div>
+
+        <h2>Architecture Flow</h2>
+        <p><strong>Producer</strong> &rarr; <strong>Kafka</strong> &rarr; <strong>Consumer</strong> &rarr; <strong>HDFS + Rule Engine</strong> &rarr; <strong>API</strong> &rarr; <strong>Dashboard</strong></p>
+
+        <h2>Tech Stack</h2>
+        <table>
+            <tr><th>Component</th><th>Technology</th></tr>
+            <tr><td>Language</td><td>Python</td></tr>
+            <tr><td>Message Broker</td><td>Kafka</td></tr>
+            <tr><td>Storage</td><td>HDFS</td></tr>
+            <tr><td>API / Backend</td><td>Flask</td></tr>
+            <tr><td>Frontend / Dashboard</td><td>Next.js</td></tr>
+            <tr><td>Containerization</td><td>Docker</td></tr>
+            <tr><td>Testing</td><td>pytest</td></tr>
+        </table>
+
+        <h2>Event Schema Contract (10 Fields)</h2>
+        <ul>
+            <li><strong>event_id:</strong> UUID</li>
+            <li><strong>timestamp:</strong> ISO 8601</li>
+            <li><strong>event_type:</strong> Type of event</li>
+            <li><strong>severity:</strong> Impact level</li>
+            <li><strong>source:</strong> Origin system</li>
+            <li><strong>user_id:</strong> UUID (nullable)</li>
+            <li><strong>ip_address:</strong> IPv4/IPv6</li>
+            <li><strong>device_id:</strong> UUID</li>
+            <li><strong>message:</strong> Description</li>
+            <li><strong>schema_version:</strong> String</li>
+        </ul>
+
+        <h2>Categorizations</h2>
+        <table>
+            <tr><th>Event Types</th><td><code>login_success</code>, <code>login_failure</code>, <code>network_activity</code>, <code>server_error</code>, <code>suspicious_behavior</code></td></tr>
+            <tr><th>Severity Levels</th><td><code>info</code>, <code>warning</code>, <code>high</code>, <code>critical</code></td></tr>
+        </table>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- PAGE 2 -->
+    <div class="page">
+        <h1>How Things Work</h1>
+
+        <h2>Data Quality Pipeline</h2>
+        <p>Every event passes through <strong>9 validation checks</strong>. Pattern used: <strong>Validate &rarr; Quarantine &rarr; Report</strong></p>
+        <ul>
+            <li><strong>Valid:</strong> Proceed to storage and analysis.</li>
+            <li><strong>Quarantine:</strong> Tagged with rejection reason, stored separately.</li>
+        </ul>
+
+        <h2>3 Core Detection Rules</h2>
+        <ol>
+            <li><strong>Brute-Force:</strong> 5+ <code>login_failure</code> from same IP in 60s &rarr; <span class="highlight">CRITICAL alert</span></li>
+            <li><strong>Critical Errors:</strong> 3+ critical <code>server_error</code> from same source in 300s &rarr; <span class="highlight">HIGH alert</span></li>
+            <li><strong>Event Rate:</strong> 20+ events from same device in 30s &rarr; <span class="highlight">WARNING alert</span></li>
+        </ol>
+
+        <div class="box">
+            <strong>Detection Algorithm:</strong> Sliding time window with per-entity buffers and deduplication flags.
+        </div>
+
+        <h2>Storage Strategy</h2>
+        <p>Hive-style partitioning for efficient querying:</p>
+        <code>base/raw/event_date=YYYY-MM-DD/event_type=type/batch.jsonl</code>
+
+        <h2>API Endpoints (Flask)</h2>
+        <ul>
+            <li><code>GET /health</code> - System status</li>
+            <li><code>GET /api/events</code> - Recent validated events</li>
+            <li><code>GET /api/alerts</code> - Active detection alerts</li>
+            <li><code>GET /api/metrics</code> - Pipeline throughput/stats</li>
+            <li><code>GET /api/top-suspicious-ips</code> - Aggregated threat data</li>
+        </ul>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- PAGE 3 -->
+    <div class="page">
+        <h1>Presentation Script (10-15 min)</h1>
+
+        <h2>Minute-by-Minute Plan</h2>
+        <table>
+            <tr><th>Time</th><th>Section</th><th>Details</th></tr>
+            <tr><td>0:00-0:30</td><td>Hook</td><td>Use a 39 seconds statistic (e.g., hacker attack frequency).</td></tr>
+            <tr><td>0:30-2:00</td><td>Problem Statement</td><td>Why real-time detection matters.</td></tr>
+            <tr><td>2:00-3:30</td><td>Architecture Overview</td><td>Producer &rarr; Kafka &rarr; Consumer &rarr; Dashboard.</td></tr>
+            <tr><td>3:30-5:00</td><td>Live Demo (Normal)</td><td>Show background traffic.</td></tr>
+            <tr><td>5:00-7:00</td><td>Live Demo (Attack)</td><td><strong>THE MONEY MOMENT.</strong> Switch producer to attack mode.</td></tr>
+            <tr><td>7:00-8:30</td><td>Data Quality</td><td>Validation checks and quarantine.</td></tr>
+            <tr><td>8:30-10:00</td><td>Detection Rules</td><td>Explain the 3 rules and sliding windows.</td></tr>
+            <tr><td>10:00-11:00</td><td>Testing</td><td>Run pytest (show test coverage).</td></tr>
+            <tr><td>11:00-12:00</td><td>Limitations</td><td>Scope, ML as future work.</td></tr>
+            <tr><td>12:00-13:00</td><td>Closing & Q&A</td><td>Wrap up and take questions.</td></tr>
+        </table>
+
+        <h2>Demo Startup Order</h2>
+        <ol>
+            <li><code>docker-compose up kafka hdfs</code></li>
+            <li><code>python consumer/consumer.py</code></li>
+            <li><code>python api/server.py</code></li>
+            <li><code>cd dashboard && npm run dev</code></li>
+            <li><code>python producer/producer.py --mode normal --rate 1</code></li>
+            <li><strong>Switch to attack:</strong> <code>python producer/producer.py --mode brute-force --rate 2</code></li>
+        </ol>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- PAGE 4 -->
+    <div class="page">
+        <h1>Expert Phrases & Q&A</h1>
+
+        <h2>Professional Terminology</h2>
+        <table>
+            <tr><th>Instead of saying...</th><th>Say...</th></tr>
+            <tr><td>"send data"</td><td>"ingest events into our Kafka message broker"</td></tr>
+            <tr><td>"check data"</td><td>"validate against our schema contract"</td></tr>
+            <tr><td>"save to HDFS"</td><td>"persist using Hive-style partitioning"</td></tr>
+            <tr><td>"find attacks"</td><td>"rule-based anomaly detection with sliding time windows"</td></tr>
+            <tr><td>"no AI"</td><td>"deterministic, explainable detection rules as foundation"</td></tr>
+            <tr><td>"not production"</td><td>"functional prototype demonstrating production patterns"</td></tr>
+        </table>
+
+        <h2>Top 5 Questions & Answers</h2>
+        <ol>
+            <li><strong>Why Kafka?</strong><br> Persistent event streaming with replay, unlike RabbitMQ/Redis.</li>
+            <li><strong>Why rules not ML?</strong><br> Explainable + deterministic. Rules = foundation, ML = future layer.</li>
+            <li><strong>Duplicate handling?</strong><br> At-least-once delivery, documented trade-off.</li>
+            <li><strong>Scale?</strong><br> Architecture scales (Kafka/HDFS), Python consumer = prototype scope.</li>
+            <li><strong>Data real?</strong><br> All synthetic, deliberate data stewardship decision.</li>
+        </ol>
+
+        <h2>Limitations Framed as Scope Decisions</h2>
+        <ul>
+            <li><strong>No ML:</strong> "Deterministic foundation, ML is planned next layer."</li>
+            <li><strong>Prototype scale:</strong> "Same architecture as production, scaling = Flink/Spark."</li>
+            <li><strong>Synthetic data:</strong> "Data stewardship by design."</li>
+        </ul>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- PAGE 5 -->
+    <div class="page">
+        <h1>Quick Reference</h1>
+
+        <h2>Key Files</h2>
+        <table>
+            <tr><th>Component</th><th>Files</th></tr>
+            <tr><td>Producer</td><td><code>producer.py</code>, <code>event_generator.py</code></td></tr>
+            <tr><td>Consumer</td><td><code>consumer.py</code>, <code>validator.py</code>, <code>hdfs_writer.py</code>, <code>rules.py</code></td></tr>
+            <tr><td>API</td><td><code>server.py</code></td></tr>
+        </table>
+
+        <h2>Producer Modes</h2>
+        <ul>
+            <li><code>normal</code></li>
+            <li><code>brute-force</code></li>
+            <li><code>server-errors</code></li>
+        </ul>
+
+        <h2>Testing Profile</h2>
+        <p><strong>63 total tests:</strong></p>
+        <ul>
+            <li><code>test_validator</code> (22)</li>
+            <li><code>test_detectors</code> (22)</li>
+            <li><code>test_api</code> (19)</li>
+        </ul>
+
+        <h2>Key Pattern Names</h2>
+        <ul>
+            <li>ETL/ELT</li>
+            <li>Event-Driven Architecture</li>
+            <li>Sliding Window</li>
+            <li>Hive Partitioning</li>
+            <li>Schema Contract</li>
+        </ul>
+    </div>
+
+</body>
+</html>

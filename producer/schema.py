@@ -49,19 +49,27 @@ VALID_SOURCES = [
 # ============================================================
 
 SYNTHETIC_USERS = [
-    "user_001",
-    "user_002",
-    "user_003",
-    "user_004",
-    "user_005",
+    "alex.chen@sec.internal",
+    "sarah.connor@corp.net",
+    "root_admin",
+    "service_account_db",
+    "dev_deployer_01",
+    "marcus.vance@fin.org",
+    "elena.rostova@ops.io",
+    "guest_user_882",
+    "system_kernel",
+    "vpn_user_east_04"
 ]
 
 SYNTHETIC_DEVICES = [
-    "DEV-001",
-    "DEV-002",
-    "DEV-003",
-    "DEV-004",
-    "DEV-005",
+    "SIEM-CORE-NODE-01",
+    "FW-DMZ-PRIMARY",
+    "EP-WRKSTN-CORP-409",
+    "K8S-PROD-CLUSTER-A",
+    "VPN-GATEWAY-EU-CENTRAL",
+    "DB-CLUSTER-PRIMARY-01",
+    "AUTH-OAUTH2-SVC-NODE2",
+    "AWS-INGRESS-LB-09"
 ]
 
 

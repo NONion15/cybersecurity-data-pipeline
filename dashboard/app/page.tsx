@@ -17,8 +17,6 @@ import {
   ConnectionState,
 } from "./types/security";
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
-
 export default function SecurityDashboard() {
   const [metrics, setMetrics] = useState<Metrics | null>(null);
   const [events, setEvents] = useState<SecurityEvent[]>([]);
@@ -37,10 +35,10 @@ export default function SecurityDashboard() {
   const fetchData = useCallback(async () => {
     try {
       const [healthRes, metricsRes, eventsRes, alertsRes] = await Promise.all([
-        fetch(`${API_BASE}/health`).catch(() => null),
-        fetch(`${API_BASE}/api/metrics`).catch(() => null),
-        fetch(`${API_BASE}/api/events?limit=50`).catch(() => null),
-        fetch(`${API_BASE}/api/alerts?limit=50`).catch(() => null),
+        fetch("/health").catch(() => null),
+        fetch("/api/metrics").catch(() => null),
+        fetch("/api/events?limit=50").catch(() => null),
+        fetch("/api/alerts?limit=50").catch(() => null),
       ]);
 
       if (!healthRes || !healthRes.ok) {
@@ -87,7 +85,6 @@ export default function SecurityDashboard() {
   // Keyboard Shortcuts Listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't trigger when inside inputs
       if (["INPUT", "TEXTAREA", "SELECT"].includes((e.target as HTMLElement).tagName)) {
         return;
       }
@@ -107,7 +104,7 @@ export default function SecurityDashboard() {
   const triggerSimulation = async (mode: "normal-traffic" | "brute-force") => {
     try {
       setSimulatingMode(mode);
-      await fetch(`${API_BASE}/api/demo/${mode}`, { method: "POST" });
+      await fetch(`/api/demo/${mode}`, { method: "POST" });
       setTimeout(() => {
         fetchData();
         setSimulatingMode(null);
@@ -137,7 +134,7 @@ export default function SecurityDashboard() {
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
               <span className="font-bold uppercase tracking-wider">Backend API Unreachable:</span>
-              <span>Ensure the FastAPI server is running on {API_BASE}. Retrying in background...</span>
+              <span>Ensure the FastAPI server is running on port 8000. Retrying in background...</span>
             </div>
             <button
               onClick={fetchData}
